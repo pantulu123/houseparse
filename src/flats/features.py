@@ -39,14 +39,18 @@ BASICS = [
     Feature("bedrooms", "Bedrooms", "Basics", "num", "", "high", base=True),
     Feature("bathrooms", "Bathrooms", "Basics", "num", "", "high", base=True),
     Feature("deposit", "Deposit", "Basics", "num", "£", "low", base=True, column=False),
-    Feature("property_type", "Property type", "Basics", "cat", base=True),
+    Feature("property_type", "Property type", "Basics", "cat", base=True, column=False),
     Feature("furnished", "Furnishing", "Basics", "cat", base=True,
-            values=("Furnished", "Part furnished", "Unfurnished", "Furnished or unfurnished")),
-    Feature("available_in_days", "Available in", "Basics", "num", "days", None, help="Days from today until the stated available date; 0 = now"),
+            values=("Furnished", "Part furnished", "Furnished or unfurnished, landlord is flexible", "Unfurnished"),
+            column=False),
+    Feature("available_in_days", "Available in", "Basics", "num", "days", None, column=False, help="Days from today until the stated available date; 0 = now"),
     Feature("min_tenancy_months", "Min tenancy", "Basics", "num", "months", "low", base=True, column=False),
     Feature("days_on_market", "Days on market", "Basics", "num", "days", None, base=True),
-    Feature("price_dropped", "Price reduced", "Basics", "bool", "", "high", base=True),
+    Feature("price_dropped", "Price reduced", "Basics", "bool", "", "high", base=True, column=False),
     Feature("let_type", "Let type", "Basics", "cat", base=True, column=False),
+    Feature("borough", "Borough", "Basics", "cat", base=True, column=False),
+    Feature("pin_mismatch", "Map pin corrected", "Basics", "bool", "", None, column=False,
+            help="Portal pin was over 1.5 km from the stated postcode, so the postcode location is used"),
 ]
 
 FLAT = [
@@ -124,4 +128,5 @@ class Registry:
 
 
 def build_registry(cfg: Config) -> Registry:
-    return Registry(BASICS + commute_features(cfg) + STATIONS + FLAT)
+    # Order matters for the table: default columns appear in this order (filter panel groups by `group`).
+    return Registry(commute_features(cfg) + FLAT[:3] + STATIONS + FLAT[3:] + BASICS)

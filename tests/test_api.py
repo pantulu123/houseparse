@@ -117,3 +117,12 @@ def test_features_have_stats(client):
     f = {x["key"]: x for x in client.get("/api/features").json()}
     assert f["rent_pcm"]["stats"]["max"] == 3900 and f["floor_area_sqm"]["stats"]["known"] == 3
     assert f["furnished"]["stats"]["categories"]["Furnished"] == 2
+
+
+def test_size_parsing_and_plausibility():
+    from flats.enrich.pipeline import _size_sqm, plausible_area
+    sizings = [{"unit": "sqm", "minimumSize": 42, "maximumSize": 42}, {"unit": "ac", "minimumSize": 0.01, "maximumSize": 0.01},
+               {"unit": "sqft", "minimumSize": 452, "maximumSize": 452}]
+    assert _size_sqm(sizings) == (42.0, "452 sq ft")
+    assert _size_sqm([{"unit": "sqft", "minimumSize": 500, "maximumSize": 900}]) is None   # range
+    assert not plausible_area(10, 2) and plausible_area(42, 2) and not plausible_area(600, 3)

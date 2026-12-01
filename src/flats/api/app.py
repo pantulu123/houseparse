@@ -50,6 +50,7 @@ class SearchRequest(BaseModel):
     only_shortlisted: bool = False
     new_since: str | None = None
     include_delisted: bool = False
+    include_outside_area: bool = False
     sort: SortSpec | None = None
     offset: int = 0
     limit: int = 50
@@ -195,13 +196,19 @@ def _points(f: Feature, s: FilterSetting, v: Any, sorted_known: list[float], spa
     return 0.5
 
 
-def run_search(reg: Registry, rows: list[dict[str, Any]], req: SearchRequest) -> tuple[list[dict[str, Any]], int]:
+def run_search(reg: Registry, rows: list[dict[str, Any]], req: SearchRequest,
+               area: Any = None) -> tuple[list[dict[str, Any]], int]:
+    """`area`: prepared polygon of the configured search area (buffered); listings outside it are excluded
+    unless include_outside_area (e.g. a pin corrected to a postcode elsewhere)."""
     poly = None
     if req.polygon and len(req.polygon) >= 3:
         poly = prep(Polygon([(p[0], p[1]) for p in req.polygon]))
     sel = []
     for r in rows:
         if r["delisted_at"] and not req.include_delisted:
+            continue
+        if area is not None and not req.include_outside_area and (
+                r["lat"] is None or not area.contains(Point(r["lon"], r["lat"]))):
             continue
         if r["state"]["hidden"] and not req.include_hidden:
             continue
@@ -277,8 +284,7 @@ def default_filters(cfg: Config, reg: Registry) -> dict[str, dict[str, Any]]:
     if cfg.min_bathrooms is not None:
         hard("bathrooms", min=cfg.min_bathrooms)
     if cfg.exclude_unfurnished:
-        hard("furnished", values=["Furnished", "Part furnished", "Furnished or unfurnished",
-                                  "Furnished or Unfurnished", "Part Furnished"])
+        hard("furnished", values=["Furnished", "Part furnished", "Furnished or unfurnished, landlord is flexible"])
     for d in cfg.commute_destinations:
         k = f"commute_{d.key}_pt_min"
         if d.max_minutes_door_to_door:
@@ -307,6 +313,7 @@ def create_app(cfg: Config | None = None, db_path: str | Path | None = None) -> 
     dbp = Path(db_path) if db_path else cfg.path(cfg.db_path)
     app = FastAPI(title="flats", docs_url="/api/docs", openapi_url="/api/openapi.json")
     cache: dict[str, Any] = {"ver": None, "rows": []}
+    area = prep(Polygon(cfg.search_area.polygon).buffer(0.002)) if cfg.search_area.polygon else None  # ~150 m
 
     def db() -> sqlite3.Connection:
         return connect(dbp)
@@ -367,7 +374,7 @@ def create_app(cfg: Config | None = None, db_path: str | Path | None = None) -> 
 
     @app.post("/api/search")
     def search(req: SearchRequest) -> dict[str, Any]:
-        res, total = run_search(reg, rows(), req)
+        res, total = run_search(reg, rows(), req, area)
         page = res[req.offset: req.offset + max(1, min(req.limit, 500))]
         return {
             "total": total,
@@ -378,7 +385,7 @@ def create_app(cfg: Config | None = None, db_path: str | Path | None = None) -> 
 
     @app.post("/api/export.csv")
     def export(req: SearchRequest) -> Response:
-        res, _ = run_search(reg, rows(), req)
+        res, _ = run_search(reg, rows(), req, area)
         buf = io.StringIO()
         w = csv.writer(buf)
         keys = [f.key for f in reg.features]

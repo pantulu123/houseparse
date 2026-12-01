@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import type { Destination, ListingDetail, ListingRow, ListingState, Status } from '../types';
-import { daysBetween, fmtAny, fmtDate, fmtMoney, htmlToText } from '../format';
+import type { Destination, Feature, ListingDetail, ListingRow, ListingState, Status } from '../types';
+import { daysBetween, fmtAny, fmtDate, fmtMoney, fmtValue, htmlToText } from '../format';
 
 interface Props {
   id: number;
   row: ListingRow | undefined;
   destinations: Destination[];
+  features: Feature[];
   onClose: () => void;
   onState: (id: number, s: ListingState) => void;
 }
@@ -38,7 +39,7 @@ function Carousel({ images }: { images: string[] }) {
   );
 }
 
-export default function DetailDrawer({ id, row, destinations, onClose, onState }: Props) {
+export default function DetailDrawer({ id, row, destinations, features, onClose, onState }: Props) {
   const [d, setD] = useState<ListingDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [state, setState] = useState<ListingState | null>(null);
@@ -147,7 +148,7 @@ export default function DetailDrawer({ id, row, destinations, onClose, onState }
                     {groups.get(g)!.map((e) => (
                       <tr key={e.key} title={e.detail ? JSON.stringify(e.detail, null, 1) : undefined}>
                         <td>{e.label}</td>
-                        <td className={e.confidence === 'estimated' ? 'est' : e.confidence === 'unknown' ? 'muted' : ''}>{fmtAny(e.value)}</td>
+                        <td className={e.confidence === 'estimated' ? 'est' : e.confidence === 'unknown' ? 'muted' : ''}>{(() => { const f = features.find((x) => x.key === e.key); return f ? fmtValue(f, e.value as never) : fmtAny(e.value); })()}</td>
                         <td className="muted">{e.source}</td>
                         <td><span className={'conf ' + e.confidence}>{e.confidence}</span></td>
                       </tr>

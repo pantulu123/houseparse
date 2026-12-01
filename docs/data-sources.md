@@ -143,7 +143,7 @@ Personal, non-commercial, localhost-only use. Never republish. Every listing lin
 
 ### Geography and Census
 - ONS LSOA (December 2021) boundaries, BGC V5 recommended, from the Open Geography Portal. OGL v3 with OS notice. The ArcGIS REST service needed a token, so use downloads. Point-in-polygon locally in EPSG:27700.
-- postcodes.io: https://api.postcodes.io , no key, bulk up to 100 per request, rate limit UNVERIFIED, MIT code, GB postcode data under OS OpenData terms with Royal Mail and ONS notices. Reverse geocode returns the nearest postcode's LSOA, not the containing LSOA. Optional: attach postcode or outcode when a listing lacks one.
+- postcodes.io (used from Phase 1 for pin checks): https://api.postcodes.io , no key, bulk up to 100 per request, rate limit UNVERIFIED, MIT code, GB postcode data under OS OpenData terms with Royal Mail and ONS notices. Reverse geocode returns the nearest postcode's LSOA, not the containing LSOA. Used to check every portal pin against its stated postcode (agents sometimes leave a default central-London pin; >1.5 km for full postcodes or >4 km for outcode-only listings => postcode/outcode centroid used and `pin_mismatch` flagged) and to fill borough and ward.
 - ONSPD: August 2026 edition, OGL v3 with notices "Contains Royal Mail data © Royal Mail copyright and database right [year]" and "Contains OS data © Crown copyright and database right [year]". Optional.
 - Census 2021 via Nomis: `https://www.nomisweb.co.uk/output/census/2021/census2021-ts007a.zip` (age, 5.7 MB) and `census2021-ts054.zip` (tenure, 4.1 MB). LSOA CSV inside each. OGL. "Source: Office for National Statistics".
 

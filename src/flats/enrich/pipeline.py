@@ -18,9 +18,10 @@ from ..config import Config, load_secrets
 from ..crawl.rightmove import clean_text
 from ..db import now_iso
 from . import commute as cm
+from . import geo
 
 CONF_RANK = {"exact": 2, "estimated": 1, "unknown": 0}
-SOURCE_RANK = {"rightmove:struct": 3, "regex:text": 2, "derived": 2, "tfl:journey": 2, "tfl:stoppoint": 2}
+SOURCE_RANK = {"postcodes.io": 3, "rightmove:struct": 3, "regex:text": 2, "derived": 2, "tfl:journey": 2, "tfl:stoppoint": 2}
 SQFT_PER_SQM = 10.7639
 
 
@@ -39,18 +40,24 @@ def _better(a: Val, b: Val) -> bool:
 # -- structured portal fields ------------------------------------------------------
 
 def _size_sqm(sizings: list[dict[str, Any]]) -> tuple[float, str] | None:
-    best = None
+    """Prefer the sq ft figure (Rightmove rounds sq m to whole numbers); ignore ranges, acres and hectares."""
+    sqm = sqft = None
     for s in sizings or []:
         unit = (s.get("unit") or s.get("displayUnit") or "").lower().replace(".", "").replace(" ", "")
         lo, hi = s.get("minimumSize"), s.get("maximumSize")
         v = hi if lo in (None, 0) else lo
         if not v or (lo and hi and abs(hi - lo) > 1):
             continue
-        if "sqm" in unit or unit in ("m2", "sqmetres"):
-            return round(float(v), 1), f"{v} sq m"
-        if "sqft" in unit or "ft" in unit:
-            best = (round(float(v) / SQFT_PER_SQM, 1), f"{v} sq ft")
-    return best
+        if unit in ("sqft", "sqfeet"):
+            sqft = (round(float(v) / SQFT_PER_SQM, 1), f"{v} sq ft")
+        elif unit in ("sqm", "m2", "sqmetres"):
+            sqm = (round(float(v), 1), f"{v} sq m")
+    return sqft or sqm
+
+
+def plausible_area(sqm: float, bedrooms: int | None) -> bool:
+    """Reject agent typos: below ~12 m2 per bedroom + 13 m2, or above 500 m2."""
+    return (12 * max(bedrooms or 0, 1) + 13) <= sqm <= 500
 
 
 def structured_values(detail: dict[str, Any]) -> dict[str, Val]:
@@ -137,6 +144,8 @@ def derived_values(row: sqlite3.Row, vals: dict[str, Val]) -> dict[str, Val]:
 def enrich(cfg: Config, conn: sqlite3.Connection, with_commute: bool = True, log: Callable[[str], None] = print,
            client: cm.TflClient | None = None, listing_ids: list[int] | None = None) -> dict[str, int]:
     conn.executescript(cm.SCHEMA)
+    loc = geo.check_locations(conn, log=log, online=True)
+    log(f"Location check: {loc['checked']} pins compared with postcodes, {loc['pins_corrected']} corrected")
     secrets = load_secrets()
     if with_commute and client is None:
         client = cm.TflClient(cfg, secrets.tfl_app_key)
@@ -166,8 +175,17 @@ def enrich(cfg: Config, conn: sqlite3.Connection, with_commute: bool = True, log
                     vals[k] = v
 
         offer(structured_values(detail))
+        lc = geo.location_values(conn, lid)
+        if lc:
+            vals["pin_mismatch"] = Val(bool(lc["corrected"]), "postcodes.io", "exact",
+                                       {"pin_to_postcode_m": lc["distance_m"], "postcode": lc["postcode"],
+                                        "note": "pin replaced by postcode centroid" if lc["corrected"] else "pin agrees with postcode"})
         kf = json.loads(r["key_features_json"] or "[]")
         offer(text_values(clean_text(r["description"]), kf))
+        area = vals.get("floor_area_sqm")
+        if area and not plausible_area(float(area.value), r["bedrooms"]):
+            stats["floor_area_rejected"] += 1
+            del vals["floor_area_sqm"]
         offer(derived_values(r, vals))
 
         if r["lat"] is not None:

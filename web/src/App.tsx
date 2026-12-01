@@ -168,7 +168,7 @@ export default function App() {
             onPage={setOffset}
           />
           {selected !== null && (
-            <DetailDrawer key={selected} id={selected} row={selRow} destinations={meta?.destinations ?? []}
+            <DetailDrawer key={selected} id={selected} row={selRow} destinations={meta?.destinations ?? []} features={features}
               onClose={() => setSelected(null)} onState={patchRowState} />
           )}
         </section>

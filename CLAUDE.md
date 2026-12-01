@@ -28,7 +28,8 @@ Runs locally; never expose data beyond 127.0.0.1. **The GitHub repo is public: n
 - `src/flats/extract/rules.py` deterministic text extractors (regex), unknown => key omitted, never guessed False.
 - `src/flats/enrich/pipeline.py` merges sources by confidence then source rank; `enrich/commute.py` TfL Journey
   Planner (pt / cycle / walk) and StopPoint, cached per 100 m BNG cell (values marked `estimated`).
-- `src/flats/api/app.py` FastAPI; search is in-memory over all listings (fast at this scale). Contract: `docs/api.md`.
+- `src/flats/enrich/geo.py` pin-vs-postcode check (postcodes.io), fills borough/ward; bad pins replaced and flagged.
+- `src/flats/api/app.py` FastAPI; listings outside the configured polygon (150 m margin) are excluded by default; search is in-memory over all listings (fast at this scale). Contract: `docs/api.md`.
 - `web/` React + TS + MapLibre (OpenFreeMap tiles). UI is generated from `/api/features`.
 
 ## Conventions
