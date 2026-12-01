@@ -35,7 +35,7 @@ houseparse/
   src/flats/
     cli.py               # flats crawl | enrich | serve | refresh-data | digest
     config.py            # pydantic models for config.yaml
-    db.py, schema.sql    # SQLite, migrations as numbered .sql files
+    db.py, schema.sql    # SQLite schema applied idempotently on connect
     features.py          # FEATURE REGISTRY: one place defining every filterable/rankable field
     crawl/
       base.py            # PortalAdapter ABC, polite HTTP client, disk cache, run limiter

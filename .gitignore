@@ -13,3 +13,6 @@ __pycache__/
 node_modules/
 web/dist/
 .DS_Store
+*.db-wal
+*.db-shm
+*.db-journal

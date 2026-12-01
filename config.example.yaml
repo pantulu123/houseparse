@@ -7,18 +7,28 @@
 tenure: rent
 max_rent_pcm: TODO
 min_bedrooms: TODO
-max_bedrooms: TODO
+max_bedrooms: TODO            # leave TODO / null for no upper limit
+min_bathrooms: TODO
+exclude_unfurnished: false
 earliest_move_in: TODO        # YYYY-MM-DD
-search_area:                  # Rightmove REGION ids by borough. UNVERIFIED: confirm from browser search URLs.
-  Lambeth: 93971
-  Southwark: 61518
-  Westminster: 93980
+search_area:
+  # Either a polygon ([lon, lat] points, e.g. copied from a GeoGlider drawn_polygon),
+  # or Rightmove REGION ids when polygon is omitted.
+  polygon:
+    - [-0.15, 51.52]
+    - [-0.12, 51.52]
+    - [-0.12, 51.50]
+    - [-0.15, 51.50]
+  rightmove_regions: {}
 commute_destinations:
   - name: Office
-    address: Berkeley Square, London W1J
+    address: TODO
+    lat: TODO                 # destination coordinates (decimal degrees)
+    lon: TODO
     arrive_by: "09:00"
     max_minutes_door_to_door: TODO
-    modes: [tube, bus, walking, cycle]
+    # TfL's 'tube' excludes Elizabeth line, Overground, DLR and National Rail; list them to include them.
+    modes: [tube, bus, elizabeth-line, overground, dlr, national-rail, walking, cycle]
   # add more destinations if needed
 must_haves: []                # e.g. [outdoor_space, lift_if_above_2nd_floor, min_45_sqm]
 deal_breakers: []             # e.g. [ground_floor, on_A_road, electric_heating_only]
@@ -36,6 +46,7 @@ crawl:
   backoff_retries: 3
   user_agent: "flats-personal-tool/0.1 (personal non-commercial use)"
   cache_dir: cache/raw
+  detail_for_all: false             # only fetch detail pages for cards meeting bedroom/bathroom criteria
 
 # ---------------------------------------------------------------------------
 # Commute and walking
@@ -43,7 +54,9 @@ crawl:
 commute:
   reference_weekday: tuesday        # next non-bank-holiday occurrence
   grid_cell_metres: 100
-  max_requests_per_minute: 120      # TfL allows 500 with a key; stay well under
+  max_requests_per_minute: 40       # anonymous TfL limit is 50/min
+  keyed_requests_per_minute: 300    # used when TFL_APP_KEY is set (limit 500/min)
+  station_radius_metres: 1500
   refresh_days: 7
 walking:
   detour_factor: 1.3
@@ -85,3 +98,5 @@ llm:
 server:
   host: 127.0.0.1                   # never expose outside localhost
   port: 8000
+
+db_path: flats.db
