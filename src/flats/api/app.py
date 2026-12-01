@@ -8,6 +8,7 @@ import sqlite3
 from bisect import bisect_left, bisect_right
 from datetime import UTC, date, datetime
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
@@ -307,8 +308,9 @@ def default_filters(cfg: Config, reg: Registry) -> dict[str, dict[str, Any]]:
 
 # -- app factory ------------------------------------------------------------------
 
-def create_app(cfg: Config | None = None, db_path: str | Path | None = None) -> FastAPI:
-    cfg = cfg or load_config()
+def create_app(cfg: Config | None = None, db_path: str | Path | None = None,
+               config_path: Path | None = None, reload: Callable[[], None] | None = None) -> FastAPI:
+    cfg = cfg or load_config(config_path)
     reg = build_registry(cfg)
     dbp = Path(db_path) if db_path else cfg.path(cfg.db_path)
     app = FastAPI(title="flats", docs_url="/api/docs", openapi_url="/api/openapi.json")
@@ -551,6 +553,9 @@ def create_app(cfg: Config | None = None, db_path: str | Path | None = None) -> 
         finally:
             conn.close()
 
+    from . import control
+    control.register(app, lambda: cfg, config_path or ROOT / "config.yaml", reload or (lambda: None))
+
     dist = ROOT / "web" / "dist"
     if dist.exists():
         app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
@@ -567,3 +572,20 @@ def create_app(cfg: Config | None = None, db_path: str | Path | None = None) -> 
             return JSONResponse({"message": "UI not built. Run: cd web && npm install && npm run build"})
 
     return app
+
+
+class ReloadableApp:
+    """ASGI wrapper so the Settings panel can change config.yaml and the app rebuilds without a restart."""
+
+    def __init__(self, config_path: Path | None = None):
+        self.config_path = config_path or ROOT / "config.yaml"
+        self.app = self._build()
+
+    def _build(self) -> FastAPI:
+        return create_app(load_config(self.config_path), config_path=self.config_path, reload=self.reload)
+
+    def reload(self) -> None:
+        self.app = self._build()
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        await self.app(scope, receive, send)

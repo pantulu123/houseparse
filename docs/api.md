@@ -71,6 +71,11 @@ interface SearchResponse {
 | POST | `/api/visit` | | `{previous_visit, now}`; UI calls once on load |
 | POST | `/api/export.csv` | `SearchRequest` (paging ignored) | `text/csv` of all matches |
 | POST | `/api/calc/commute` | `{lat, lon}` | `{[destKey]: {pt_min, pt_changes, pt_walk_min, cycle_min, walk_min}}` live TfL (cached by 100 m cell) |
+| GET | `/api/settings` | | criteria, `search_polygon`, `destinations[{name,postcode,lat,lon,arrive_by,max_minutes_door_to_door}]`, `tfl_key_set` |
+| PUT | `/api/settings` | same shape | writes `config.yaml` (postcodes geocoded via postcodes.io) and rebuilds the app |
+| PUT | `/api/settings/tfl-key` | `{key}` | writes `TFL_APP_KEY` to `.env` |
+| POST | `/api/jobs/refresh` | `?crawl=true\|false` | starts crawl + enrich (or enrich only) in the background; 409 if one is running |
+| GET | `/api/jobs/current` | | `{state: idle\|running\|done\|failed\|blocked, kind, started_at, finished_at, log[], summary, error}` |
 | GET | `/api/calc/stations` | `?lat&lon` | nearest stations with lines, zone, walking minutes |
 
 Scoring: for every feature in `soft` mode, each listing gets `points` in 0..1 (numeric: percentile rank among the hard-filtered set in the "better" direction, or 1/0 inside/outside the [min,max] band when a band is set; bool: 1 if value matches preferred, 0 otherwise; cat: 1 if in `values`). Unknown values score 0.5. `score = 100 * Σ(weight·points) / Σweight`.

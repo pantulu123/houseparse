@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { SavedFilter, SortSpec } from '../types';
 
 interface Props {
@@ -18,6 +18,7 @@ interface Props {
   onExport: () => void;
   sort: SortSpec;
   sortLabel: string;
+  children?: ReactNode;
 }
 
 export default function TopBar(p: Props) {
@@ -32,6 +33,7 @@ export default function TopBar(p: Props) {
       </label>
       <label className="tog"><input type="checkbox" checked={p.shortlisted} onChange={(e) => p.onShortlisted(e.target.checked)} /> Shortlisted only</label>
       <label className="tog"><input type="checkbox" checked={p.showHidden} onChange={(e) => p.onShowHidden(e.target.checked)} /> Show hidden</label>
+      {p.children}
       <div className="spacer" />
       <div className="saved">
         <select value={sel} onChange={(e) => {

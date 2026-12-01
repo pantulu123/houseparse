@@ -57,12 +57,17 @@ def serve(port: int = typer.Option(None)) -> None:
     """Serve the API and UI on 127.0.0.1 only."""
     import uvicorn
 
-    from .api.app import create_app
+    from .api.app import ReloadableApp
+    from .config import ROOT
 
-    cfg = load_config()
+    cfg_path = ROOT / "config.yaml"
+    if not cfg_path.exists() and (ROOT / "config.example.yaml").exists():
+        cfg_path.write_text((ROOT / "config.example.yaml").read_text())
+        typer.echo("Created config.yaml from config.example.yaml; set your criteria in the app's Settings panel.")
+    cfg = load_config(cfg_path)
     if cfg.server.host not in ("127.0.0.1", "localhost", "::1"):
         typer.secho("Refusing to bind outside localhost; using 127.0.0.1.", fg="yellow")
-    uvicorn.run(create_app(cfg), host="127.0.0.1", port=port or cfg.server.port, log_level="info")
+    uvicorn.run(ReloadableApp(cfg_path), host="127.0.0.1", port=port or cfg.server.port, log_level="info")
 
 
 @app.command()

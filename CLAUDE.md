@@ -4,6 +4,12 @@ Personal, single-user London rental flat finder (GeoGlider-style filters at list
 Runs locally; never expose data beyond 127.0.0.1. **The GitHub repo is public: never commit scraped data,
 `config.yaml`, `.env`, `flats.db`, `cache/` or `data/`. Test fixtures must be synthetic (see `tests/fakes.py`).**
 
+## Working with the user
+- The user has **no git or terminal access**. Claude does all git work (commit, push) and never asks the user to run
+  commands. The user runs the app through GitHub Codespaces (`.devcontainer/`, guide in `docs/codespaces.md`) and
+  the in-app Settings panel / Update listings / Recalculate buttons (`src/flats/api/control.py`).
+- Anything new must be usable from the UI without a terminal.
+
 ## Commands
 - `uv sync` (Python 3.12) ; `cd web && npm install && npm run build`
 - `.venv/bin/flats crawl` live crawl (max 2 per 24 h) · `--from-cache` re-parse cached pages · `--clear-block rightmove`
@@ -30,6 +36,8 @@ Runs locally; never expose data beyond 127.0.0.1. **The GitHub repo is public: n
   Planner (pt / cycle / walk) and StopPoint, cached per 100 m BNG cell (values marked `estimated`).
 - `src/flats/enrich/geo.py` pin-vs-postcode check (postcodes.io), fills borough/ward; bad pins replaced and flagged.
 - `src/flats/api/app.py` FastAPI; listings outside the configured polygon (150 m margin) are excluded by default; search is in-memory over all listings (fast at this scale). Contract: `docs/api.md`.
+- `src/flats/api/control.py` Settings (writes `config.yaml`/`.env`), background update job (crawl + enrich, one at a
+  time, obeys run limit and block rules). `ReloadableApp` rebuilds the app after a settings change.
 - `web/` React + TS + MapLibre (OpenFreeMap tiles). UI is generated from `/api/features`.
 
 ## Conventions

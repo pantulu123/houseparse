@@ -1,6 +1,6 @@
 import type {
   Feature, Filters, ListingDetail, ListingState, Meta, SavedFilter, SavedSpec,
-  SearchRequest, SearchResponse, VisitResponse,
+  SearchRequest, SearchResponse, VisitResponse, Settings, JobStatus,
 } from './types';
 import { mockApi } from './mock';
 
@@ -37,6 +37,11 @@ const real = {
     req<SavedFilter>('POST', '/api/saved-filters', { name, spec }),
   deleteFilter: (id: number) => req<{ ok: boolean }>('DELETE', `/api/saved-filters/${id}`),
   visit: () => req<VisitResponse>('POST', '/api/visit'),
+  settings: () => req<Settings>('GET', '/api/settings'),
+  saveSettings: (s: Settings) => req<Settings>('PUT', '/api/settings', s),
+  saveTflKey: (key: string) => req<{ tfl_key_set: boolean }>('PUT', '/api/settings/tfl-key', { key }),
+  startJob: (crawl: boolean) => req<JobStatus>('POST', `/api/jobs/refresh?crawl=${crawl}`),
+  job: () => req<JobStatus>('GET', '/api/jobs/current'),
   exportCsv: async (r: SearchRequest): Promise<Blob> => {
     const res = await fetch('/api/export.csv', {
       method: 'POST',

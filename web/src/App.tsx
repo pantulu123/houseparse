@@ -9,6 +9,7 @@ import FilterPanel from './components/FilterPanel';
 import MapView from './components/MapView';
 import ListingTable from './components/ListingTable';
 import DetailDrawer from './components/DetailDrawer';
+import { SettingsPanel, UpdateButton } from './components/Controls';
 
 const PAGE = 50;
 
@@ -30,7 +31,19 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [showSettings, setShowSettings] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const seq = useRef(0);
+
+  const reloadData = useCallback(async (resetFilters: boolean) => {
+    try {
+      const [m, f, d] = await Promise.all([api.meta(), api.features(), api.defaultFilters()]);
+      setMeta(m); setFeatures(f);
+      if (resetFilters) setFilters(d);
+      setRefresh((x) => x + 1);
+    } catch (e) { setError((e as Error).message); }
+  }, []);
+  const onJobFinished = useCallback(() => { reloadData(false); }, [reloadData]);
 
   // initial load
   useEffect(() => {
@@ -136,7 +149,27 @@ export default function App() {
         showHidden={showHidden} onShowHidden={resetPage(setShowHidden)}
         saved={saved} onSave={doSave} onLoad={doLoad} onDelete={doDelete} onExport={doExport}
         sort={sort} sortLabel={sortLabel}
-      />
+      >
+        <UpdateButton onFinished={onJobFinished} />
+        <button type="button" onClick={() => setShowSettings(true)}>Settings</button>
+      </TopBar>
+      {showSettings && (
+        <SettingsPanel drawnPolygon={polygon} onClose={() => setShowSettings(false)}
+          onSaved={(areaChanged) => {
+            setShowSettings(false);
+            reloadData(true);
+            setNotice(areaChanged
+              ? 'Settings saved. Press "Update listings" to fetch listings for the new search area.'
+              : 'Settings saved. Press "Recalculate" to update commute times, or "Update listings" to fetch new listings.');
+          }} />
+      )}
+      {notice && (
+        <div className="banner info"><span>{notice}</span><button type="button" onClick={() => setNotice(null)}>×</button></div>
+      )}
+      {meta && meta.counts.total === 0 && (
+        <div className="banner info"><span>No listings yet. Open <b>Settings</b> to set your criteria, office postcode and
+          search area (draw it on the map first), then press <b>Update listings</b>. The first update takes about 30 to 40 minutes.</span></div>
+      )}
       {error && (
         <div className="banner error">
           <span>{error}</span><button type="button" onClick={() => setError(null)}>×</button>

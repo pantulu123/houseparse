@@ -21,6 +21,7 @@ def _todo_to_none(v: Any) -> Any:
 class Destination(BaseModel):
     name: str
     address: str = ""
+    postcode: str | None = None
     lat: float | None = None
     lon: float | None = None
     arrive_by: str = "09:00"

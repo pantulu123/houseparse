@@ -195,5 +195,11 @@ export const mockApi = {
   },
   deleteFilter: (id: number) => { saved = saved.filter((s) => s.id !== id); return delay({ ok: true }); },
   visit: (): Promise<VisitResponse> => delay({ previous_visit: meta.previous_visit, now: new Date().toISOString() }),
+  settings: () => delay({ max_rent_pcm: 4000, min_bedrooms: 2, max_bedrooms: null, min_bathrooms: 2, exclude_unfurnished: true,
+    earliest_move_in: null, search_polygon: null, destinations: [], tfl_key_set: false }),
+  saveSettings: (s: unknown) => delay(s),
+  saveTflKey: () => delay({ tfl_key_set: true }),
+  startJob: () => delay({ state: 'done', kind: 'enrich', started_at: null, finished_at: null, log: ['mock'], error: null, summary: {} }),
+  job: () => delay({ state: 'idle', kind: null, started_at: null, finished_at: null, log: [], error: null, summary: {} }),
   exportCsv: (r: SearchRequest) => delay(new Blob(['id,rent\n' + search({ ...r, limit: 9999 }).items.map((i) => `${i.id},${i.values.rent_pcm}`).join('\n')], { type: 'text/csv' })),
 };

@@ -198,3 +198,20 @@ export interface VisitResponse {
   previous_visit: string | null;
   now: string;
 }
+
+export interface DestinationSetting {
+  name: string; postcode: string | null; address?: string | null; lat: number | null; lon: number | null;
+  arrive_by: string; max_minutes_door_to_door: number | null;
+}
+
+export interface Settings {
+  max_rent_pcm: number | null; min_bedrooms: number | null; max_bedrooms: number | null; min_bathrooms: number | null;
+  exclude_unfurnished: boolean; earliest_move_in: string | null; search_polygon: LonLat[] | null;
+  destinations: DestinationSetting[]; tfl_key_set?: boolean;
+}
+
+export interface JobStatus {
+  state: 'idle' | 'running' | 'done' | 'failed' | 'blocked'; kind: string | null;
+  started_at: string | null; finished_at: string | null; log: string[]; error: string | null;
+  summary: Record<string, unknown>;
+}

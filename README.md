@@ -6,7 +6,11 @@ band, porter, building type and more, each with its source and confidence) and s
 every field is a filter or a ranking weight. Single user, localhost only, personal non-commercial use.
 Read `docs/data-sources.md` (portal terms) before running the crawler.
 
-## Setup
+## No terminal? Use GitHub Codespaces
+Open the repo on github.com, click **Code > Codespaces > Create codespace**, wait for setup, and the app opens in a
+browser tab. Then use **Settings** and **Update listings** inside the app. Step-by-step: `docs/codespaces.md`.
+
+## Setup (local machine, with a terminal)
 ```bash
 uv sync                                   # Python 3.12 deps
 cd web && npm install && npm run build && cd ..
@@ -14,7 +18,7 @@ cp config.example.yaml config.yaml        # then edit: criteria, polygon, commut
 cp .env.example .env                      # optional: TFL_APP_KEY raises the TfL rate limit (free)
 ```
 
-## Run
+## Run (or use the Update listings / Recalculate buttons and the Settings panel in the app)
 ```bash
 .venv/bin/flats crawl     # search pages, then detail pages for new/changed listings (max 2 runs per day)
 .venv/bin/flats enrich    # flat specifics + TfL commute and stations (cached per 100 m)
